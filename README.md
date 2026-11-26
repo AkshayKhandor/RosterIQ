@@ -11,9 +11,14 @@ The primary objective is to ensure adequate client coverage while respecting emp
 
 ## Live Application
 
-- Application URL: To be added after deployment
+- Application URL: https://rosteriq-fy4e.onrender.com
+- GitHub Repository: https://github.com/AkshayKhandor/RosterIQ
 - Demo Video: To be added
-- GitHub Repository: To be added
+
+The application is deployed on Render. The free
+hosting instance may take time to start after
+inactivity. JSON data changes may reset after
+server restarts or redeployment.
 
 ## Key Features
 
@@ -424,3 +429,4 @@ The main focus was solving the operational scheduling problem rather than introd
 RosterIQ provides a practical solution for managing monthly employee rosters across multiple brands, processes and operational pods.
 
 It combines automated scheduling, configurable operational rules, conflict detection and manual managerial control in a lightweight browser-based application.
+## Live Application
