@@ -1,0 +1,425 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RosterIQ</title>
+
+    <style>
+        body {
+            font: 15px system-ui;
+            margin: 0;
+            background: #f5f7fb;
+            color: #17243b;
+        }
+
+        header {
+            background: #17243b;
+            color: white;
+            padding: 24px;
+        }
+
+        main {
+            padding: 24px;
+        }
+
+        button, input, select {
+            font: inherit;
+            padding: 9px;
+            margin: 4px;
+            border: 1px solid #bbc5d4;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #334cbb;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        section {
+            background: white;
+            padding: 18px;
+            margin: 16px 0;
+            border-radius: 10px;
+        }
+
+        table {
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        td, th {
+            padding: 7px;
+            border: 1px solid #e2e8f0;
+        }
+
+        td.W {
+            background: #d1fae5;
+        }
+
+        td.WO {
+            background: #e2e8f0;
+        }
+
+        td.L, td.U {
+            background: #fecaca;
+        }
+
+        td.H {
+            background: #f3e8ff;
+        }
+
+        td.CO {
+            background: #dbeafe;
+        }
+
+        th.holiday {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        td {
+            cursor: pointer;
+        }
+
+        .scroll {
+            overflow: auto;
+        }
+
+        textarea {
+            width: 98%;
+            height: 300px;
+            font: 13px monospace;
+        }
+
+        small {
+            color: #64748b;
+        }
+
+        #formFields {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit, minmax(220px, 1fr)
+            );
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        #formFields label {
+            display: flex;
+            flex-direction: column;
+            font-weight: 500;
+        }
+
+        #formFields input,
+        #formFields select {
+            margin: 5px 0;
+        }
+
+        #deleteRecord {
+            background: #b91c1c;
+        }
+
+        #configMessage {
+            color: #166534;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #e2e8f0;
+            margin: 24px 0;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        details textarea {
+            margin-top: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- APPLICATION HEADER -->
+
+    <header>
+        <h1>RosterIQ</h1>
+        Workforce planning &amp; coverage validation
+    </header>
+
+    <main>
+
+        <!-- ROSTER GENERATION CONTROLS -->
+
+        <section>
+            <input
+                type="month"
+                id="month"
+                value="2026-12"
+            >
+
+            <button id="generate">
+                Generate roster
+            </button>
+
+            <button id="load">
+                Load roster
+            </button>
+
+            <button id="export">
+                Export CSV
+            </button>
+
+            <span id="summary"></span>
+        </section>
+
+
+        <!-- MONTHLY ROSTER AND STAKEHOLDER VIEWS -->
+
+        <section>
+            <h2>Monthly roster</h2>
+
+            <select id="view">
+                <option>Company</option>
+                <option>Pod</option>
+                <option>Brand</option>
+                <option>Process</option>
+                <option>Employee</option>
+            </select>
+
+            <select id="filter"></select>
+
+            <div class="scroll" id="grid"></div>
+
+            <small>
+                Click a status cell to edit the day.
+                W working,
+                WO weekly off,
+                L leave,
+                CO comp-off,
+                U unavailable,
+                H holiday.
+            </small>
+        </section>
+
+
+        <!-- DAILY BRAND AND PROCESS COVERAGE -->
+
+        <section id="coveragePanel" hidden>
+
+            <h2>Daily process coverage</h2>
+
+            <p>
+                Allocated / required staff.
+                Backup employees are labelled.
+                Closed means no staffing required.
+            </p>
+
+            <div
+                class="scroll"
+                id="coverageGrid"
+            ></div>
+
+        </section>
+
+
+        <!-- CONFLICT DETECTION -->
+
+
+<!-- MANUAL PROCESS ALLOCATION -->
+
+<section id="allocationPanel">
+
+    <h2>Manual process allocation</h2>
+
+    <p>
+        Add, remove or replace employees assigned
+        to a brand-process on a selected date.
+    </p>
+
+    <label for="allocationDate">Date:</label>
+    <input type="date" id="allocationDate">
+
+    <label for="allocationBrand">Brand:</label>
+    <select id="allocationBrand"></select>
+
+    <label for="allocationRule">Process:</label>
+    <select id="allocationRule"></select>
+
+    <p id="allocationSummary"></p>
+
+    <div id="allocationEmployees"
+         style="max-height: 280px;
+                overflow-y: auto;
+                padding: 12px;
+                border: 1px solid #e2e8f0;
+                border-radius: 6px;">
+    </div>
+
+    <button id="saveAllocation">
+        Save allocation &amp; validate
+    </button>
+
+    <button id="resetAllocation">
+        Reset selection
+    </button>
+
+    <p id="allocationMessage"></p>
+
+    <small>
+        Changes apply only to the selected date and process.
+        Invalid allocations will be flagged during validation.
+        Repairing or regenerating the roster may overwrite
+        manual allocations.
+    </small>
+
+</section>
+
+        <section>
+
+            <h2>Coverage &amp; conflicts</h2>
+
+            <div id="conflicts"></div>
+
+        </section>
+
+
+        <!-- CONFIGURATION MANAGEMENT -->
+
+        <section>
+
+            <h2>Configuration</h2>
+
+            <p>
+                Manage workforce and operating requirements.
+            </p>
+
+            <label for="entity">
+                Configuration category:
+            </label>
+
+            <select id="entity"></select>
+
+            <label for="record">
+                Select record:
+            </label>
+
+            <select id="record"></select>
+
+            <button id="newRecord">
+                Add new
+            </button>
+
+
+            <!-- DYNAMIC CONFIGURATION FORM -->
+
+            <div id="formFields"></div>
+
+            <button id="saveRecord">
+                Save record
+            </button>
+
+            <button id="deleteRecord">
+                Delete record
+            </button>
+
+            <p id="configMessage"></p>
+
+            <hr>
+
+
+            <!-- LEAVE MANAGEMENT -->
+
+            <h3>Approved absence &amp; roster repair</h3>
+
+            <label for="eid">
+                Employee:
+            </label>
+
+            <select id="eid"></select>
+
+            <label for="absence">
+                Date:
+            </label>
+
+            <input
+                id="absence"
+                type="date"
+                value="2026-12-04"
+            >
+
+            <label for="kind">
+                Absence type:
+            </label>
+
+            <select id="kind">
+
+                <option value="L">
+                    Approved leave
+                </option>
+
+                <option value="CO">
+                    Comp-off
+                </option>
+
+                <option value="U">
+                    Unavailable
+                </option>
+
+                <option value="H">
+                    Holiday
+                </option>
+
+            </select>
+
+            <button id="leave">
+                Add absence &amp; validate
+            </button>
+
+            <button id="repair">
+                Repair selected date
+            </button>
+
+            <hr>
+
+
+            <!-- ADVANCED JSON CONFIGURATION -->
+
+            <details>
+
+                <summary>
+                    Advanced JSON configuration
+                </summary>
+
+                <p>
+                    Edit raw configuration data if required.
+                    Save, then repair an affected day
+                    or regenerate the roster.
+                </p>
+
+                <textarea id="config"></textarea>
+
+                <button id="save">
+                    Save configuration
+                </button>
+
+            </details>
+
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
